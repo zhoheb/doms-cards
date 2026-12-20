@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dom's cards</title>
+<meta name="claude:search" content="A phone-friendly poker hand logger. Tap two hole cards (or mark one unknown), pick how the hand ended (fold, bet then fold, showdown win or showdown loss), add a note and save. Shows a running history and simple stats like most-seen starting hands, on a green card-table felt look.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0f5a3a,#0a2e20);--felt2:light-dark(#0c4a30,#07231a);--ink:#f4f1e8;--soft:light-dark(#cfe3d6,#a9c4b4);--card:#fbfaf6;--red:#d8262f;--blk:#15191c;--gold:#f3c74b;--line:light-dark(#ffffff2e,#ffffff22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100%}
+main{max-width:640px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left)) 48px max(16px,env(safe-area-inset-right))}
+h1{font-size:34px;line-height:1.05;font-weight:800;margin:4px 0 2px}
+h2{font-size:20px;margin:28px 0 10px}
+.sub{color:var(--soft);margin:0 0 14px;font-size:15px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hand{display:flex;gap:14px;justify-content:center;padding:10px 0 16px}
+.pc{width:min(34vw,128px);aspect-ratio:5/7;background:var(--card);border-radius:12px;box-shadow:0 8px 0 #0003,inset 0 0 0 1px #0002;position:relative;color:var(--blk);display:grid;place-items:center;padding:0}
+.pc.r{color:var(--red)}
+.pc .rk{position:absolute;top:6px;left:9px;font-weight:800;font-size:clamp(20px,6vw,28px);line-height:1;text-align:center}
+.pc .rk small{display:block;font-size:.8em}
+.pc .big{font-size:clamp(44px,15vw,64px);line-height:1}
+.pc .ul{position:absolute;bottom:8px;font-size:13px;font-weight:600;color:#555}
+.unk{width:100%;margin-top:8px;background:transparent;border:2px dashed var(--line);font-weight:600}
+.pc.empty{background:transparent;border:3px dashed var(--line);box-shadow:none;color:var(--soft);font-size:15px}
+.pc.on{outline:4px solid var(--gold);outline-offset:3px}
+.pick{background:var(--felt2);border-radius:16px;padding:12px}
+.ranks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.suits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.ranks button,.suits button{background:var(--card);color:var(--blk);font-weight:800;font-size:19px}
+.suits button{font-size:26px}
+.suits .r{color:var(--red)}
+.ranks button.sel,.suits button.sel{background:var(--gold)}
+button:disabled{opacity:.3;cursor:default}
+.outs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.outs button{background:transparent;border:2px solid var(--line);font-weight:600;padding:8px}
+.outs button.sel{background:var(--ink);color:var(--blk);border-color:var(--ink)}
+label{display:block;font-weight:600;margin:16px 0 6px}
+textarea{width:100%;font:inherit;font-size:16px;border-radius:12px;border:0;padding:10px 12px;min-height:64px;background:var(--card);color:var(--blk);resize:vertical}
+.row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.save{flex:1;background:var(--gold);color:#1d1606;font-weight:800;font-size:18px;min-height:54px}
+.save:disabled{opacity:.45}
+.ghost{background:transparent;border:2px solid var(--line);padding:0 16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.stat span{color:var(--soft);font-size:14px}
+.bars div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;margin:6px 0;font-size:15px}
+.bars i{display:block;height:14px;border-radius:7px;background:var(--gold)}
+.bars em{font-style:normal;text-align:end;color:var(--soft)}
+.tops{display:flex;flex-wrap:wrap;gap:6px}
+.tops span{background:var(--felt2);border-radius:999px;padding:4px 12px;font-size:15px}
+.tops b{font-weight:800}
+ul{list-style:none;padding:0;margin:0}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.mini{display:flex;gap:3px}
+.mini span{background:var(--card);color:var(--blk);border-radius:5px;font-weight:800;font-size:15px;padding:2px 5px;min-width:30px;text-align:center}
+.mini span.r{color:var(--red)}
+li p{margin:0;font-size:15px}
+li small{color:var(--soft);font-size:13px;display:block}
+li .note{overflow-wrap:anywhere}
+li button{background:transparent;border:2px solid var(--line);padding:0 10px;font-size:14px}
+.empty-note{color:var(--soft);padding:12px 0}
+#toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--blk);border-radius:12px;padding:6px 6px 6px 14px;display:none;gap:10px;align-items:center;box-shadow:0 6px 20px #0005;max-width:calc(100% - 32px)}
+#toast.show{display:flex}
+#toast button{background:var(--blk);color:var(--ink);padding:0 14px}
+.status{font-size:13px;color:var(--soft);margin-top:4px}
+</style>
+</head>
+<body>
+<main>
+<h1>Dom's cards</h1>
+<p class="sub">Tap a card, pick rank and suit (or unknown), choose how it ended, save.</p>
+
+<div class="hand">
+  <button class="pc empty" id="slot0" aria-label="First card">Card 1</button>
+  <button class="pc empty" id="slot1" aria-label="Second card">Card 2</button>
+</div>
+
+<div class="pick">
+  <div class="ranks" id="ranks"></div>
+  <div class="suits" id="suits"></div>
+  <button class="unk" id="unk">Didn't see it (unknown)</button>
+</div>
+
+<label>How it ended</label>
+<div class="outs" id="outs"></div>
+
+<label for="notes">Notes (optional)</label>
+<textarea id="notes" placeholder="Position, bet sizes, what he said…"></textarea>
+
+<div class="row">
+  <button class="ghost" id="clear">Clear</button>
+  <button class="save" id="save" disabled>Save hand</button>
+</div>
+<div class="status" id="status">Connecting…</div>
+
+<h2>The book on Dom</h2>
+<div class="stats" id="stats"></div>
+<div class="bars" id="bars"></div>
+<h2>Most seen hands</h2>
+<div class="tops" id="tops"></div>
+
+<h2>History</h2>
+<ul id="list"></ul>
+</main>
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const RANKS='AKQJT98765432'.split('');
+const SUITS=[{k:'s',g:'♠'},{k:'h',g:'♥',r:1},{k:'d',g:'♦',r:1},{k:'c',g:'♣'}];
+const OUTS=[{k:'fold',t:'Fold'},{k:'betfold',t:'Bet then fold'},{k:'sdwin',t:'Showdown win'},{k:'sdloss',t:'Showdown loss'}];
+const U='??';const isU=c=>c===U;
+const red=s=>s==='h'||s==='d';
+const glyph=s=>(SUITS.find(x=>x.k===s)||{g:''}).g;
+const show=r=>r==='T'?'10':r==='?'?'?':r;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+let st={cards:[null,null],slot:0,rank:null,out:null,editing:null};
+let hands=[];let db=null;let col=null;let local=false;let lastDeleted=null;let toastT;
+
+function combo(a,b){
+  if(isU(a)&&isU(b))return 'Unknown';
+  if(isU(a)||isU(b))return (isU(a)?b:a)[0]+'x';
+  let i=RANKS.indexOf(a[0]),j=RANKS.indexOf(b[0]);
+  if(i>j)[a,b]=[b,a];
+  if(a[0]===b[0])return a[0]+b[0];
+  return a[0]+b[0]+(a[1]===b[1]?'s':'o');
+}
+function cardHTML(c){
+  if(!c)return '';
+  if(isU(c))return '<span class="big">?</span><span class="ul">Unknown</span>';
+  return `<span class="rk">${show(c[0])}<small>${glyph(c[1])}</small></span><span class="big">${glyph(c[1])}</span>`;
+}
+function drawSlots(){
+  [0,1].forEach(i=>{
+    const el=$('slot'+i),c=st.cards[i];
+    el.className='pc'+(c?'':' empty')+(c&&red(c[1])?' r':'')+(st.slot===i?' on':'');
+    el.innerHTML=c?cardHTML(c):'Card '+(i+1);
+  });
+}
+function drawPicker(){
+  const other=st.cards[1-st.slot];
+  $('ranks').innerHTML=RANKS.map(r=>`<button data-r="${r}" class="${st.rank===r?'sel':''}">${show(r)}</button>`).join('');
+  $('suits').innerHTML=SUITS.map(s=>{
+    const dis=!st.rank||(other&&other===st.rank+s.k);
+    return `<button data-s="${s.k}" class="${s.r?'r':''}" ${dis?'disabled':''} aria-label="${s.k}">${s.g}</button>`;
+  }).join('');
+}
+function drawOuts(){
+  $('outs').innerHTML=OUTS.map(o=>`<button data-o="${o.k}" class="${st.out===o.k?'sel':''}">${o.t}</button>`).join('');
+}
+function drawForm(){
+  drawSlots();drawPicker();drawOuts();
+  $('save').disabled=!(st.cards[0]&&st.cards[1]&&st.out);
+  $('save').textContent=st.editing?'Update hand':'Save hand';
+  $('clear').textContent=st.editing?'Cancel edit':'Clear';
+}
+
+$('unk').addEventListener('click',()=>{st.cards[st.slot]=U;st.rank=null;if(st.slot===0&&!st.cards[1])st.slot=1;drawForm();});
+$('ranks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.rank=b.dataset.r;drawPicker();});
+$('suits').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  st.cards[st.slot]=st.rank+b.dataset.s;st.rank=null;
+  if(st.slot===0&&!st.cards[1])st.slot=1;
+  drawForm();
+});
+[0,1].forEach(i=>$('slot'+i).addEventListener('click',()=>{st.slot=i;st.rank=null;drawForm();}));
+$('outs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.out=b.dataset.o;drawForm();});
+$('clear').addEventListener('click',()=>{reset();});
+function reset(){st={cards:[null,null],slot:0,rank:null,out:null,editing:null};$('notes').value='';drawForm();}
+
+$('save').addEventListener('click',async()=>{
+  const [c1,c2]=st.cards;if(!c1||!c2||!st.out)return;
+  const prev=st.editing&&hands.find(h=>h.id===st.editing);
+  const rec={c1,c2,outcome:st.out,notes:$('notes').value.trim(),at:prev?prev.at:Date.now()};
+  const id=st.editing||(Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  $('save').disabled=true;
+  try{await put(id,rec);toast(st.editing?'Hand updated':'Saved '+combo(c1,c2));reset();}
+  catch(err){$('status').textContent='Could not save: '+(err&&err.message||err);drawForm();}
+});
+
+function toast(msg,undo){
+  $('tmsg').textContent=msg;$('undo').style.display=undo?'':'none';
+  $('toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('show'),undo?6000:2200);
+}
+$('undo').addEventListener('click',async()=>{
+  if(!lastDeleted)return;const {id,...rec}=lastDeleted;lastDeleted=null;
+  $('toast').classList.remove('show');await put(id,rec);
+});
+
+$('list').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const h=hands.find(x=>x.id===b.dataset.id);if(!h)return;
+  if(b.dataset.a==='del'){lastDeleted=h;await del(h.id);toast('Hand deleted',true);}
+  else{st={cards:[h.c1,h.c2],slot:1,rank:null,out:h.outcome,editing:h.id};$('notes').value=h.notes||'';drawForm();scrollTo({top:0,behavior:'smooth'});}
+});
+
+function fmt(ms){const d=new Date(ms);return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+', '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});}
+function mini(c){if(isU(c))return '<span>?</span>';return `<span class="${red(c[1])?'r':''}">${show(c[0])}${glyph(c[1])}</span>`;}
+
+function drawData(){
+  const n=hands.length;
+  const cnt=k=>hands.filter(h=>h.outcome===k).length;
+  const sd=cnt('sdwin')+cnt('sdloss');
+  const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+  $('stats').innerHTML=[[n,'hands logged'],[pct(sd,n),'went to showdown'],[pct(cnt('sdwin'),sd),'won at showdown']]
+    .map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+  const max=Math.max(1,...OUTS.map(o=>cnt(o.k)));
+  $('bars').innerHTML=OUTS.map(o=>`<div><span>${o.t}</span><i style="width:${cnt(o.k)/max*100}%"></i><em>${cnt(o.k)}</em></div>`).join('');
+  const m={};hands.forEach(h=>{if(isU(h.c1)&&isU(h.c2))return;const c=combo(h.c1,h.c2);m[c]=(m[c]||0)+1;});
+  const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  $('tops').innerHTML=top.length?top.map(([c,k])=>`<span><b>${esc(c)}</b> ×${k}</span>`).join(''):'<span>Nothing yet</span>';
+  $('list').innerHTML=n?hands.map(h=>{
+    const o=OUTS.find(x=>x.k===h.outcome);
+    return `<li><div class="mini">${mini(h.c1)}${mini(h.c2)}</div><div><p>${esc(o?o.t:h.outcome)}</p>${h.notes?`<p class="note">${esc(h.notes)}</p>`:''}<small>${fmt(h.at)}</small></div><div class="row" style="margin:0"><button data-a="edit" data-id="${esc(h.id)}">Edit</button><button data-a="del" data-id="${esc(h.id)}" aria-label="Delete">✕</button></div></li>`;
+  }).join(''):'<li class="empty-note" style="display:block">No hands yet. Log the first one above.</li>';
+}
+
+addEventListener('claude:export',e=>e.detail.setRows('#list',hands.map(h=>({Date:fmt(h.at),Cards:[h.c1,h.c2].map(c=>isU(c)?'?':show(c[0])+glyph(c[1])).join(' '),Hand:combo(h.c1,h.c2),Outcome:(OUTS.find(x=>x.k===h.outcome)||{}).t||h.outcome,Notes:h.notes||''}))));
+
+// storage
+const LK='doms-cards-hands';
+function loadLocal(){try{return JSON.parse(localStorage.getItem(LK)||'[]')}catch{return []}}
+function saveLocal(){try{localStorage.setItem(LK,JSON.stringify(hands))}catch{}}
+async function put(id,rec){
+  if(local){hands=hands.filter(h=>h.id!==id);hands.push({id,...rec});hands.sort((a,b)=>b.at-a.at);saveLocal();drawData();return;}
+  await col.doc(id).set(rec);
+}
+async function del(id){
+  if(local){hands=hands.filter(h=>h.id!==id);saveLocal();drawData();return;}
+  await col.doc(id).delete();
+}
+function goLocal(why){local=true;hands=loadLocal().sort((a,b)=>b.at-a.at);$('status').textContent=why;drawData();}
+
+const hot=window.claude?.hot;
+function start(d){
+  if(d&&d.st){st=d.st;$('notes').value=d.notes||'';}
+  drawForm();drawData();
+  hot?.snapshot(()=>({st,notes:$('notes').value}));
+}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+
+let timer=setTimeout(()=>{if(!db)goLocal('Cloud sync unavailable: saving on this device only.')},12000);
+(async()=>{
+  try{
+    db=await window.claude?.use?.('db');
+    if(!db){clearTimeout(timer);goLocal('Cloud sync unavailable: saving on this device only.');return;}
+    col=db.collection('hands');
+    let first=true;
+    const t2=setTimeout(()=>{$('status').textContent='Still loading your hands…'},10000);
+    col.orderBy('at','desc').onSnapshot(s=>{
+      clearTimeout(timer);clearTimeout(t2);
+      if(local)return;
+      hands=s.docs.map(d=>({id:d.id,...d.data()}));
+      $('status').textContent='Synced: saves to your account, works on any device.';
+      drawData();first=false;
+    },err=>{clearTimeout(timer);clearTimeout(t2);$('status').textContent='Sync error: '+(err&&err.message||err);});
+  }catch(err){clearTimeout(timer);goLocal('Cloud sync unavailable: saving on this device only.');}
+})();
+}
+</script>
+</body>
+</html>
