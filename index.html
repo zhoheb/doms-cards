@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Dom's cards</title>
-<meta name="claude:search" content="A phone-friendly poker hand logger styled like a night card room: dark green felt table, real-looking playing cards and poker-chip buttons. Tap two hole cards (or mark one unknown), tap a chip for how the hand ended (fold, bet then fold, showdown win or showdown loss), add a note and save. Includes stats, a 13 by 13 starting-hand range chart heatmap and a hand history.">
+<meta name="claude:search" content="A phone-friendly poker hand logger styled like a night card room: dark green felt table, real-looking playing cards and poker-chip buttons. Tap two hole cards (or mark one unknown), tap a chip for how the hand ended (fold, bet then fold, showdown win or showdown loss), add a note and save. A second tab, Meet Dom, has a player-card profile with photos and videos. Includes stats, a 13 by 13 starting-hand range chart heatmap and a hand history.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=Libre+Baskerville:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -112,6 +112,34 @@ li small{color:var(--dim);font-size:13px;display:block}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--blk);border-radius:14px;padding:6px 6px 6px 16px;display:none;gap:12px;align-items:center;box-shadow:0 10px 30px #000a;max-width:calc(100% - 32px);font-weight:600;z-index:9}
 #toast.show{display:flex}
 #toast button{background:var(--blk);color:var(--ink);padding:0 16px}
+
+.tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:5px;margin-bottom:18px}
+.tabs a{flex:1;text-align:center;padding:10px 0;border-radius:12px;color:var(--soft);text-decoration:none;font-weight:700;min-height:44px}
+.tabs a.on{background:linear-gradient(#f3d27a,var(--gold));color:#1f1503}
+.tabs a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.pcard{display:grid;gap:20px;align-items:center}
+@media(min-width:760px){.pcard{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.ptc{position:relative;background:linear-gradient(160deg,#fff,var(--card) 60%,#ece6d6);border-radius:18px;padding:12px;color:var(--blk);box-shadow:0 18px 40px #0009;transform:rotate(-2deg);max-width:420px;justify-self:center;width:100%}
+.ptc img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block}
+.ptc .ix{position:absolute;font:700 26px/0.95 "Libre Baskerville",Georgia,serif;color:var(--red);text-align:center;background:var(--card);padding:6px 8px;border-radius:8px}
+.ptc .ix.tl{top:4px;left:4px}.ptc .ix.br{bottom:56px;right:4px;transform:rotate(180deg)}
+.ptc figcaption{font:900 30px/1 "Big Shoulders Display";padding:12px 4px 2px;display:flex;justify-content:space-between;align-items:baseline}
+.ptc figcaption span{font:700 14px "DM Sans";color:#6b6455}
+.bio h2{font-size:clamp(40px,8vw,56px);color:var(--gold);margin-bottom:10px}
+.bio p{font-size:17px;max-width:60ch;margin:0 0 12px;color:var(--ink)}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}
+.facts div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.facts b{display:block;font:900 24px/1.1 "Big Shoulders Display"}
+.facts span{font-size:13px;color:var(--soft)}
+.facts .bad b{color:#ff6b74}.facts .good b{color:#5fd68f}.facts .warn b{color:var(--gold)}
+.gal{margin-top:34px}
+.gal h2{margin-bottom:14px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px}
+.shots figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px;overflow:hidden}
+.shots img,.shots video{width:100%;display:block;border-radius:10px;background:#000;aspect-ratio:9/16;object-fit:cover}
+.shots .wide img{aspect-ratio:3/4}
+.shots figcaption{font-size:14px;color:var(--soft);padding:8px 4px 2px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -121,6 +149,8 @@ li small{color:var(--dim);font-size:13px;display:block}
   <h1>Dom's cards</h1>
   <div class="count"><b id="n">0</b>hands</div>
 </header>
+<nav class="tabs"><a href="#log" id="t-log" class="on">Log hands</a><a href="#dom" id="t-dom">Meet Dom</a></nav>
+<div id="v-log">
 
 <div class="grid">
 <section>
@@ -165,6 +195,39 @@ li small{color:var(--dim);font-size:13px;display:block}
   <div class="hist">
     <h2>History</h2>
     <ul id="list"></ul>
+  </div>
+</section>
+</div>
+</div>
+<div id="v-dom" hidden>
+<section class="pcard">
+  <figure class="ptc">
+    <span class="ix tl">D<br>♥</span>
+    <img src="media/clip2.jpg" alt="Dom sitting on a tennis court in a blue T-shirt">
+    <span class="ix br">D<br>♥</span>
+    <figcaption>Dom <span>Villanova</span></figcaption>
+  </figure>
+  <div class="bio">
+    <h2>Meet Dom</h2>
+    <p>Dom is a student at Villanova and, by every number on this page, terrible at poker. He'll call down with bottom pair, spew chips on missed draws and then crash out about it for twenty minutes.</p>
+    <p>But at least he's got a good personality. Some nights it's the only thing he's holding.</p>
+    <div class="facts">
+      <div><b>Villanova</b><span>school</span></div>
+      <div class="bad"><b>Terrible</b><span>poker skill</span></div>
+      <div class="good"><b>Elite</b><span>personality</span></div>
+      <div class="warn"><b>Frequent</b><span>crash-outs</span></div>
+      <div><b id="d-n">0</b><span>hands on file</span></div>
+      <div><b id="d-w">–</b><span>wins at showdown</span></div>
+    </div>
+  </div>
+</section>
+<section class="gal">
+  <h2>The Dom files</h2>
+  <div class="shots">
+    <figure><video src="media/clip2.mp4" poster="media/clip2.jpg" controls playsinline preload="metadata"></video><figcaption>Calm before the crash-out</figcaption></figure>
+    <figure><video src="media/clip1.mp4" poster="media/clip1.jpg" controls playsinline preload="metadata"></video><figcaption>Ballpark Dom</figcaption></figure>
+    <figure><video src="media/clip3.mp4" poster="media/clip3.jpg" controls playsinline preload="metadata"></video><figcaption>Poolside Dom</figcaption></figure>
+    <figure class="wide"><img src="media/spirit.jpg" alt="Cartoon dog smoking with a smug look"><figcaption>Dom's spirit animal</figcaption></figure>
   </div>
 </section>
 </div>
@@ -307,7 +370,7 @@ $('mx').addEventListener('click',e=>{
 function counts(){const m={};hands.forEach(h=>{if(isU(h.c1)||isU(h.c2))return;const c=combo(h.c1,h.c2);m[c]=(m[c]||0)+1;});return m;}
 
 function drawData(){
-  const n=hands.length;$('n').textContent=n;
+  const n=hands.length;$('n').textContent=n;$('d-n').textContent=n;
   const cnt=k=>hands.filter(h=>h.outcome===k).length;
   const sd=cnt('sdwin')+cnt('sdloss');
   const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
@@ -316,6 +379,7 @@ function drawData(){
     .map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
   const max=Math.max(1,...OUTS.map(o=>cnt(o.k)));
   $('bars').innerHTML=OUTS.map(o=>`<div style="--c:${o.c}"><span>${o.t}</span><i style="width:${cnt(o.k)/max*100}%"></i><em>${cnt(o.k)}</em></div>`).join('');
+  $('d-w').textContent=pct(cnt('sdwin'),sd);
   drawRange(m);
   $('list').innerHTML=n?hands.map(h=>{
     const o=outOf(h.outcome);
@@ -324,6 +388,14 @@ function drawData(){
 }
 
 addEventListener('claude:export',e=>e.detail.setRows('#list',hands.map(h=>({Date:fmt(h.at),Cards:[h.c1,h.c2].map(c=>isU(c)?'?':show(c[0])+glyph(c[1])).join(' '),Hand:combo(h.c1,h.c2),Outcome:(outOf(h.outcome)||{}).t||h.outcome,Notes:h.notes||''}))));
+
+function route(){
+  const dom=location.hash==='#dom';
+  $('v-log').hidden=dom;$('v-dom').hidden=!dom;
+  $('t-log').classList.toggle('on',!dom);$('t-dom').classList.toggle('on',dom);
+  if(!dom)document.querySelectorAll('video').forEach(v=>v.pause());
+}
+addEventListener('hashchange',route);route();
 
 // storage
 const LK='doms-cards-hands';
